@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// Prisma schema generated from your SQLite tables
+  
+// Prisma schema generated from your SQLite tables
+datasource db {
+  provider = "postgresql"
+  // Connection URLs are no longer supported in schema files.
+  // Move your DATABASE_URL (and other connection URLs used for Migrate) to prisma.config.ts.
+  // See: https://pris.ly/d/config-datasource
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model users {
+  id       Int     @id @default(autoincrement())
+  username String
+  email    String  @unique
+  password String
+
+  bookings bookings[]
+}
+
+model trains {
+  id                 Int      @id @default(autoincrement())
+  train_number       String
+  departure_from     String
+  arrival_to         String
+  departure_datetime String
+  arrival_datetime   String
+  available_seats    Int
+
+  seats     seats[]
+  bookings  bookings[]
+}
+
+model seats {
+  id          Int     @id @default(autoincrement())
+  train_id    Int
+  seat_class  SeatClass
+  seat_price  Float
+  seat_type   SeatType
+  is_available Int
+
+  train   trains   @relation(fields: [train_id], references: [id])
+  bookings bookings[]
+}
+
+model bookings {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  train_id     Int
+  seat_id      Int
+  booking_time DateTime @default(now())
+
+  user    users  @relation(fields: [user_id], references: [id])
+  train   trains @relation(fields: [train_id], references: [id])
+  seat    seats  @relation(fields: [seat_id], references: [id])
+  payments payments[]
+  cancelled_bookings cancelled_bookings[]
+}
+
+model payments {
+  id                Int      @id @default(autoincrement())
+  booking_id        Int
+  payment_time      DateTime @default(now())
+  upi_id            String?
+  debit_card_number String?
+  credit_card_number String?
+  amount            Float
+
+  booking bookings @relation(fields: [booking_id], references: [id])
+}
+
+model admins {
+  id       Int    @id @default(autoincrement())
+  username String
+  password String
+}
+
+model cancelled_bookings {
+  id          Int      @id @default(autoincrement())
+  booking_id  Int
+  cancel_time DateTime @default(now())
+
+  booking bookings @relation(fields: [booking_id], references: [id])
+}
+
+// ENUMS based on CHECK constraints
+enum SeatClass {
+  first
+  second
+  third
+}
+
+enum SeatType {
+  window
+  upper
+  middle
+}
